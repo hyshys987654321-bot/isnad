@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مُشجِّر الأسانيد — كلية المسجد النبوي، قسم السنة</title>
-<meta name="claude:search" content="أداة لتشجير الأسانيد وتخريج الحديث: يبحث المستخدم بطرف الحديث في الكتب التسعة أو يلصق طرقه، فتُحلَّل صيغ الأداء وتُدمج الرواة المشتركون في شجرة واحدة تبدأ بالنبي ﷺ وتنتهي بالمصادر، مع إبراز المدار وحساب عدد الرواة في كل طبقة. تشبه مشجرات الأسانيد في مادة التخريج ودراسة الأسانيد.">
+<meta name="claude:search" content="أداة لتشجير الأسانيد وتخريج الحديث: يبحث المستخدم بطرف الحديث في الكتب التسعة أو يلصق طرقه، ويرى عند الضغط على الراوي ترجمته من تقريب التهذيب والكاشف، فتُحلَّل صيغ الأداء وتُدمج الرواة المشتركون في شجرة واحدة تبدأ بالنبي ﷺ وتنتهي بالمصادر، مع إبراز المدار وحساب عدد الرواة في كل طبقة. تشبه مشجرات الأسانيد في مادة التخريج ودراسة الأسانيد.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f5c55">
 <link rel="icon" href="icons/icon-192.png">
@@ -102,6 +102,13 @@ textarea{width:100%;border:1px solid var(--bd);border-radius:12px;padding:10px 1
 #empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);text-align:center;padding:20px;pointer-events:none}
 #info{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
 #info h3{margin:0 0 4px;font:700 20px "Noto Naskh Arabic",serif}
+#rijal{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}
+.rj{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.rj h4{margin:0 0 4px;font:700 15px "IBM Plex Sans Arabic",sans-serif;color:var(--main)}
+.rj p{margin:0 0 6px;font:16px/1.9 "Noto Naskh Arabic",serif}
+.rj mark{background:none;color:var(--acc);font-weight:700}
+.rj select{width:100%;min-height:40px;border:1px solid var(--bd);border-radius:8px;background:var(--card);font:14px "Noto Naskh Arabic",serif;color:inherit}
+.rjnote{grid-column:1/-1;font-size:13px;color:var(--mute);margin:0}
 #info p{margin:2px 0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
 .legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:6px;background:var(--c);border:2px solid var(--b,var(--c))}
@@ -395,6 +402,87 @@ function info(k){
   line('المصادر',[...new Set([...n.chains].map(i=>G.chains[i].src))].join('، '));
   if(n.type!=='src')line('تلاميذه',[...n.st].map(s=>lab(s)+forms(k+'>'+s)).join('، '));
   if(n.type!=='pr')line('شيوخه',[...n.te].map(t=>lab(t)+forms(t+'>'+k)).join('، '));
+  if(n.type==='n')showRijal(n,I);
+}
+
+
+// ===== تراجم الرواة: تقريب التهذيب لابن حجر، والكاشف للذهبي (نصوص OpenITI) =====
+const DATA_R='data/rijal.json';
+let RJ=null,RJP=null;
+const rtok=s=>key(s).split(' ').filter(Boolean);
+const RSTOP=new Set('بن ابو ام عبد الله محمد احمد علي'.split(' '));
+const NOISE=/^(ب(فتح|ضم|كسر|سكون)|وفتح|وضم|وكسر|وسكون|بالتصغير|بوزن|اوله|ثانيه|بعدها|بعده|الموحده|التحتانيه|المثناه|المعجمه|المهمله|معجمه|مهمله|بمعجمتين|بمهملتين|الميم|النون|الراء|الزاي|الجيم|الحاء|الخاء|الدال|الذال|السين|الشين|الصاد|الضاد|الطاء|الظاء|العين|الغين|الفاء|القاف|الكاف|اللام|الهاء|الواو|الياء|بالتحتانيه|بالمعجمه|بالمهمله|وبالزاي|وبالمعجمه|وبالمهمله|فوق|تحت|مولاهم)$/;
+const NSTOP=new Set('عن وعنه عنه ثقه ثقة صدوق مقبول ضعيف صحابي الصحابي من مات توفي قال روي روى امام احد لين متروك كذاب مجهول يقال وثق وثقه وثقوه ثبت شيخ له'.split(' '));
+function loadRijal(){
+  if(RJP)return RJP;
+  RJP=fetch(DATA_R).then(r=>{if(!r.ok)throw 0;return r.json()}).then(rows=>{
+    const ents=[],refs=[];
+    for(const [b,id,t] of rows){
+      if(b==='t'&&!id){const m=t.match(/^(.*?)\sهو\s(.*)$/);if(m)refs.push([rtok(m[1]).filter(w=>!NOISE.test(w)),m[2].replace(/^(بن|ابن)\s/,'')]);continue}
+      const tk=rtok(t),name=[];
+      for(const w of tk){if(name.length&&NSTOP.has(w))break;if(!NOISE.test(w))name.push(w);if(name.length>=16)break}
+      ents.push({b,id,t,name,all:new Set(tk)});
+    }
+    return RJ={ents,refs};
+  }).catch(e=>{RJP=null;throw e});
+  return RJP;
+}
+let PICK={};try{PICK=JSON.parse(localStorage.getItem('isnad-rijal')||'{}')}catch(e){}
+function rank(n){
+  let base=n.label.split(/\sو(?=[^\s]+\s(?:بن|ابن)\s)|\sو(?=عبد\s)/)[0].trim();
+  if(/^والد |^جد /.test(base))return null;
+  const L=rtok(base).filter(w=>!NOISE.test(w));if(!L.length)return null;
+  const alts=[L];
+  for(const [lhs,rhs] of RJ.refs){if(lhs.length>1&&lhs.every(x=>L.includes(x)))alts.push(rtok(rhs))}
+  const nb=new Set();
+  for(const x of [...n.te,...n.st]){const m=G.nodes.get(x);if(m&&m.type==='n')rtok(m.label).forEach(w=>{if(!RSTOP.has(w)&&w.length>2)nb.add(w)})}
+  const score=(e,ws)=>{
+    let s=0,lead=0;while(lead<ws.length&&lead<e.name.length&&e.name[lead]===ws[lead])lead++;s+=lead*3;if(lead===ws.length)s+=4;
+    for(let i=lead;i<ws.length;i++){const w=ws[i];if(e.name.includes(w))s+=RSTOP.has(w)?0.5:3;else if(!RSTOP.has(w))s-=5}
+    if(ws[0]==='ابو'&&ws[1]){const j=e.name.indexOf('ابو');if(j>=0&&e.name[j+1]===ws[1])s+=5}
+    return s};
+  const out={k:[],t:[]};
+  for(const e of RJ.ents){
+    let s=Math.max(...alts.map(a=>score(e,a)));
+    if(s<3)continue;
+    // a bare name in an isnad usually means the famous narrator: a small prior for «ع», «إمام/حافظ» and a long entry
+    if(/\sع$/.test(e.t))s+=1.5;if(/(^|\s)(الامام|امام|الحافظ|حافظ)(\s|$)/.test(e.name.join(' ')+' '+key(e.t).slice(0,160)))s+=1;s+=Math.min(e.t.length/250,1.5);
+    if(e.b==='k'){let c=0;const nm=new Set(e.name);for(const w of nb)if(e.all.has(w)&&!nm.has(w))c++;s+=Math.min(c,6)*2}
+    out[e.b].push({e,s});
+  }
+  out.k.sort((a,b)=>b.s-a.s);
+  const kb=out.k[0]&&out.k[0].e;
+  if(kb){const kh=kb.name.filter(w=>!RSTOP.has(w));for(const c of out.t){let o=0;for(const w of kh)if(c.e.name.includes(w))o++;c.s+=o*2}}
+  out.t.sort((a,b)=>b.s-a.s);
+  return {k:out.k.slice(0,6),t:out.t.slice(0,6)};
+}
+const GRADE=/(^|\s)(ثقة ثبت حافظ|ثقة حافظ|ثقة ثبت|ثقه|ثقة|صدوق[^،.]{0,18}|مقبول|لين الحديث|فيه لين|ضعيف|متروك|كذاب|منكر الحديث|مجهول|صحابي|الصحابي|حجة|إمام|الإمام|حافظ|الحافظ|يدلس|مدلس|اختلط|تغير|وثقوه|وثق|ثبت)(?=$|[\s،.])/g;
+function para(t){const p=document.createElement('p');let last=0;t.replace(GRADE,(m,pre,w,i)=>{p.append(t.slice(last,i)+pre);const b=document.createElement('mark');b.textContent=w;p.append(b);last=i+m.length;return m});p.append(t.slice(last));return p}
+function showRijal(n,I){
+  const box=document.createElement('div');box.id='rijal';I.append(box);
+  box.textContent='جارٍ تحميل الترجمة من التقريب والكاشف…';
+  loadRijal().then(()=>{
+    if(!I.contains(box))return;
+    box.replaceChildren();
+    const r=rank(n);
+    const titles={t:'تقريب التهذيب — ابن حجر',k:'الكاشف — الذهبي'};
+    for(const b of ['t','k']){
+      const c=document.createElement('div');c.className='rj';const h=document.createElement('h4');h.textContent=titles[b];c.append(h);
+      const list=r?r[b]:[];
+      if(!list.length){const p=document.createElement('p');p.textContent='لم أجد له ترجمة مطابقة. وحّد اسمه باسمه الكامل ثم أعد الضغط.';c.append(p);box.append(c);continue}
+      const want=(PICK[n.label]||{})[b];let idx=Math.max(0,list.findIndex(x=>x.e.id===want));
+      const body=document.createElement('div');c.append(body);
+      const draw=()=>{body.replaceChildren(para(list[idx].e.t))};draw();
+      if(list.length>1){const sel=document.createElement('select');sel.setAttribute('aria-label','اختر الترجمة الصحيحة');
+        list.forEach((x,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(i===0?'المرشح الأول: ':'')+x.e.t.split(' ').slice(0,7).join(' ')+'…';sel.append(o)});
+        sel.value=idx;sel.onchange=()=>{idx=+sel.value;draw();PICK[n.label]={...(PICK[n.label]||{}),[b]:list[idx].e.id};try{localStorage.setItem('isnad-rijal',JSON.stringify(PICK))}catch(e){}};
+        c.append(sel)}
+      box.append(c);
+    }
+    const note=document.createElement('p');note.className='rjnote';
+    note.textContent='تعيين الراوي آلي بحسب اسمه وشيوخه وتلاميذه في الشجرة، فتحقق منه، واختر غيره من القائمة إن أخطأ. النصوص من مشروع OpenITI، وتُراجع بالمطبوع.';
+    box.append(note);
+  }).catch(()=>{box.textContent='تعذّر تحميل التراجم. تأكد من الاتصال ثم أعد الضغط.'});
 }
 
 // selection + merge
