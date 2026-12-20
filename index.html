@@ -165,6 +165,7 @@ const nw=w=>strip(w).replace(/[،,:؛;.«»"'()\[\]!?؟\-–—]/g,'').replace(/
 const TERMS=new Set('حدثنا حدثني حدثه حدثهم اخبرنا اخبرني اخبره اخبرهم انبانا انباني نبانا ثنا نا انا ابنا سمعت سمعنا سمع عن قال قالت يقول تقول ان انه انها فقال يحدث قالا قالوا سمعته سمعتها سمعناه حدثناه اخبرناه'.split(' '));
 const WEAK=new Set('قال قالت يقول تقول ان انه انها فقال قالا قالوا'.split(' '));
 const MATN=new Set('كان كانت كنا كنت جاء جاءت سئل سالت سالنا سال اتي اتى اتت اتيت رايت خرج خرجنا قام قمت لما بينما بينا ذكر ذكرت عرض اعرابيا رجلا رجل امراه امراة قيل قلت دخل دخلت صلى صلينا اني انا نهانا امرنا امر نهى يحدث يرفعه يبلغ يبلغ مرفوعا الا لقد قد هل ما من في اذا يخطب واهوي واهوى واشار فاشار'.split(' '));
+const STORY=new Set('دخلت دخلنا انطلقت انطلقنا اتيت اتينا سالت سالنا جئت لقيت'.split(' '));
 const termOf=w=>{const n=nw(w);if(TERMS.has(n))return n;if(/^[وف]/.test(n)&&TERMS.has(n.slice(1)))return n.slice(1);return null};
 const key=s=>{let w=strip(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0600-\u06FF\sﷺ]/g,' ').trim().split(/\s+/);w=w.map((x,i)=>(x==='ابي'||x==='ابا')?'ابو':(i>0&&x==='ابن')?'بن':x);return w.join(' ')};
 
@@ -172,7 +173,7 @@ function parseSegs(t){
   const words=t.split(/\s+/).filter(Boolean);
   const segs=[];let terms=[],buf=[];
   const flush=()=>{if(!buf.length)return;
-    let name=buf.join(' ').replace(/[،,:؛;.«»"]/g,' ').replace(/\s-\s[^-]*-/g,' ').replace(/\s(وهو|وهي|وهم)\s(?!ابن|بن).*$/,'').replace(/\s(وكان|وكانا|وكانت|وكانوا)\s.*$/,'').replace(/\s-\s.*$/,'').replace(/\sصاحب$/,'').replace(/^[-\s]+|[-\s]+$/g,'').replace(/\s+/g,' ').trim();
+    let name=buf.join(' ').replace(/[،,:؛;.«»"]/g,' ').replace(/\s-\s[^-]*-/g,' ').replace(/\s(وهو|وهي|وهم)\s(?!ابن|بن).*$/,'').replace(/^(.*?)\s(هو|هي)\s(.*)$/,(m,a,b,r)=>{const k=r.search(/\sو/);return a+(k>=0?' '+r.slice(k+1):'')}).replace(/\sجميعا$/,'').replace(/\s(وكان|وكانا|وكانت|وكانوا)\s.*$/,'').replace(/\s-\s.*$/,'').replace(/\sصاحب$/,'').replace(/^[-\s]+|[-\s]+$/g,'').replace(/\s+/g,' ').trim();
     const strong=terms.filter(x=>!WEAK.has(x));const term=(strong.length?strong[strong.length-1]:terms[0])||'';
     segs.push({name,term,all:terms});buf=[];terms=[]};
   for(const w of words){
@@ -184,16 +185,40 @@ function parseSegs(t){
   flush();
   // once the matn starts (كان، جاء رجل، أن أعرابياً…) skip words until the Prophet's mention
   const out=[];let matn=false;
-  for(const s of segs){
+  for(let si=0;si<segs.length;si++){
+    let s=segs[si];
     if(!s.name||(!s.p&&!/[\u0621-\u064A]/.test(s.name)))continue;
+    // "دخلت أنا وأبي على فلان": «أنا» here is a pronoun, not «أخبرنا»
+    if(STORY.has(nw(s.name.split(' ')[0]))&&!/\s(علي|على|الي|إلى|إلي)\s/.test(' '+s.name+' ')&&segs[si+1]&&!segs[si+1].p&&/(^|\s)(علي|على|الي|إلى|إلي)\s/.test(segs[si+1].name))
+      s={...s,name:s.name+' '+segs[si+1].name},si++;
     if(s.p){out.push(s);break}
     if(matn)continue;
     const f=nw(s.name.split(' ')[0]);
+    if(out.length&&STORY.has(f)){
+      const w=s.name.split(' ');let k=w.findIndex((x,j)=>j>0&&/^(علي|على|الي|إلى|إلي)$/.test(x));
+      if(k<0&&/^(سالت|سالنا|اتيت|اتينا|جئت|لقيت)$/.test(f))k=0;
+      if(k>=0){const nm=[];for(const x of w.slice(k+1)){if(/^ف/.test(nw(x))||nm.length>=4)break;nm.push(x)}
+        if(nm.length){out.push({name:nm.join(' '),term:'',all:[]});matn=true;continue}}
+    }
     if(out.length&&(MATN.has(f)||/^ل(عبد|ابن|ابي|رسول|النبي)/.test(f))){matn=true;continue}
     if(s.name.split(' ').length>9)break;
     out.push(s);
   }
   return out;
+}
+// "حدثنا أحمد بن منيع … قال أحمد وحدثنا فلان …": أحمد also heard it from فلان
+function qala(src,segs){
+  for(let j=2;j<segs.length;j++){
+    const s=segs[j];if(s.p||s.name.includes(' ')||s.term!=='قال')continue;
+    const i=segs.findIndex((x,ii)=>ii<j&&nw(x.name.split(' ')[0])===nw(s.name));
+    if(i<0)continue;
+    const b=segs.slice(0,i+1).concat(segs.slice(j+1));
+    let a=segs.slice(0,j);const last=key(a[a.length-1].name);
+    const m=b.findIndex((x,ii)=>ii>i&&!x.p&&key(x.name)===last);
+    if(m>=0)a=a.concat(b.slice(m+1));
+    return [{src,segs:a},{src,segs:b}];
+  }
+  return [{src,segs}];
 }
 // one line may hold several chains joined by tahweel (ح)
 function parseLine(line,i){
@@ -205,7 +230,7 @@ function parseLine(line,i){
     .replace(/بمثله|بمثل|مثله|بنحوه|نحوه|بمعناه|بهذا الإسناد|بهذا الاسناد|بإسناده|باسناده/g,' @@R ')
     .replace(/[،,]/g,' ');
   const parts=(' '+t+' ').split(/\sح\s/).filter(s=>s.trim());
-  if(parts.length<2)return [{src,segs:parseSegs(parts[0]||'')}];
+  if(parts.length<2)return qala(src,parseSegs(parts[0]||''));
   const tail=parseSegs(parts[parts.length-1]),out=[];
   for(const p of parts.slice(0,-1)){
     const s=parseSegs(p);if(!s.length)continue;
