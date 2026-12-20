@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مُشجِّر الأسانيد — كلية المسجد النبوي، قسم السنة</title>
+<meta name="claude:search" content="أداة لتشجير الأسانيد وتخريج الحديث: يبحث المستخدم بطرف الحديث في الكتب التسعة أو يلصق طرقه، فتُحلَّل صيغ الأداء وتُدمج الرواة المشتركون في شجرة واحدة تبدأ بالنبي ﷺ وتنتهي بالمصادر، مع إبراز المدار وحساب عدد الرواة في كل طبقة. تشبه مشجرات الأسانيد في مادة التخريج ودراسة الأسانيد.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f5c55">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مشجر الأسانيد">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1716);--ink:light-dark(#14201f,#e7efed);--mute:light-dark(#5b6b69,#9fb1ae);--main:light-dark(#0f5c55,#5fc4b8);--onmain:light-dark(#ffffff,#0b1413);--soft:light-dark(#e6f2f0,#17302d);--acc:light-dark(#c2410c,#fb923c);--line:light-dark(#9db5b1,#45625e);--card:light-dark(#ffffff,#13201f);--bd:light-dark(#d5e2df,#28403c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,textarea,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--bd);background:var(--card);cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--main);color:var(--onmain);border-color:var(--main);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--main);color:var(--onmain);padding:18px 20px 16px}
+header div{max-width:1500px;margin:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font:700 clamp(28px,4vw,42px)/1.05 "Noto Naskh Arabic",serif;margin:0}
+header p{margin:0;opacity:.9}
+.by{font-size:.6em;font-weight:500;opacity:.9;white-space:nowrap}
+main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.pane{display:flex;flex-direction:column;gap:10px}
+label{font-weight:700}
+label small{font-weight:400;color:var(--mute)}
+textarea{width:100%;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:var(--card);font:16px/1.9 "Noto Naskh Arabic",serif;resize:vertical}
+#isnads{min-height:300px}#aliases{min-height:120px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.hint{font-size:14px;color:var(--mute);margin:0}
+#preview{display:flex;flex-direction:column;gap:6px;font-size:14px}
+#preview div{border-inline-start:3px solid var(--line);padding:2px 10px;font-family:"Noto Naskh Arabic",serif;line-height:1.9}
+#preview b{color:var(--main)}#preview i{font-style:normal;color:var(--mute);font-size:13px}
+#preview .src{color:var(--acc);font-weight:700}
+#findbox{border:2px solid var(--main);border-radius:14px;padding:4px 14px 12px;background:var(--soft)}
+#findbox summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--main)}
+.find{display:flex;flex-direction:column;gap:10px}
+#q{width:100%;min-height:46px;border:1px solid var(--bd);border-radius:10px;padding:8px 12px;background:var(--card);font:17px "Noto Naskh Arabic",serif}
+.books{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+.books label,.chk{font-weight:500;display:inline-flex;align-items:center;gap:5px;min-height:32px}
+.books input,.chk input,.res input{width:18px;height:18px;accent-color:var(--main)}
+#results{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-weight:400}
+.res b{color:var(--acc)}.res .is{font:14px/1.8 "Noto Naskh Arabic",serif}.res small{grid-column:2;color:var(--mute);font-size:13px}
+.res.ref{opacity:.75}
+#zawaid{background:var(--card);border-inline-start:4px solid var(--acc);border-radius:8px;padding:8px 12px;font-size:15px}
+#zawaid:empty{display:none}
+#zawaid b{color:var(--acc)}
+</style>
+<header><div><h1>كلية المسجد النبوي — قسم السنة <span class="by">(حازم الشاعر)</span></h1><p>مُشجِّر الأسانيد: الصق طرق الحديث، وتُرسَم شجرة التخريج فوراً.</p></div></header>
+<main>
+<section class="pane" aria-label="إدخال الأسانيد">
+  <details id="findbox" open>
+    <summary>جمع الطرق من الكتب التسعة</summary>
+    <div class="find">
+      <input id="q" type="search" placeholder="اكتب طرف الحديث، مثل: بني الإسلام على خمس" aria-label="طرف الحديث">
+      <div class="books" id="books"></div>
+      <label class="chk"><input type="checkbox" id="allwords"> البحث بكل الكلمات بأي ترتيب (لا بالعبارة حرفياً)</label>
+      <div class="row"><button class="pri" id="go">ابحث عن الطرق</button></div>
+      <div id="fstatus" class="hint"></div>
+      <div id="zawaid"></div>
+      <div id="results"></div>
+      <div class="row" id="ract" hidden><button class="pri" id="addsel">إضافة المحدَّد إلى الأسانيد</button><button id="repsel">استبدال الأسانيد بالمحدَّد</button></div>
+      <p class="hint">المصدر: قاعدة hadith-json المأخوذة من موقع sunnah.com. مسند أحمد فيها جزء فقط. راجع النصوص بالأصول المطبوعة.</p>
+    </div>
+  </details>
+  <label for="isnads">الأسانيد <small>— كل طريق في سطر، واكتب المصدر قبل علامة |</small></label>
+  <textarea id="isnads" spellcheck="false" placeholder="البخاري | حدثنا الحميدي قال حدثنا سفيان عن ..."></textarea>
+  <div class="row"><button class="pri" id="sample">تحميل مثال</button><button id="clear">مسح</button></div>
+  <label for="aliases">توحيد أسماء الرواة <small>— الاسم المعتمد أولاً ثم صوره الأخرى</small></label>
+  <textarea id="aliases" spellcheck="false" placeholder="الزهري = ابن شهاب = محمد بن مسلم"></textarea>
+  <p class="hint">إذا ورد الراوي الواحد بأكثر من صورة (عمر / عمر بن الخطاب) فوحّدها هنا، أو اضغط على عقدتين في الشجرة ثم «دمج».</p>
+  <label>تحليل الطرق <small>— راجع أن الأسماء انفصلت صحيحاً</small></label>
+  <div id="preview"></div>
+</section>
+<style>
+.tree{display:flex;flex-direction:column;gap:10px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#stats div{background:var(--soft);border-radius:12px;padding:8px 12px}
+#stats b{display:block;font:700 22px/1.3 "Noto Naskh Arabic",serif;color:var(--main)}
+#stats .acc b{color:var(--acc)}
+#stats span{font-size:13px;color:var(--mute)}
+#stage{position:relative;border:1px solid var(--bd);border-radius:14px;background:var(--card);height:min(78vh,820px);min-height:420px;overflow:hidden;touch-action:none}
+#svg{width:100%;height:100%;display:block;cursor:grab}
+#svg.drag{cursor:grabbing}
+.tools{position:absolute;top:10px;inset-inline-end:10px;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{min-width:44px;padding:0 10px;background:var(--card)}
+#merge{display:none;background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+#empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);text-align:center;padding:20px;pointer-events:none}
+#info{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+#info h3{margin:0 0 4px;font:700 20px "Noto Naskh Arabic",serif}
+#info p{margin:2px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:6px;background:var(--c);border:2px solid var(--b,var(--c))}
+.n rect{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.n text{fill:var(--ink);font:500 15px "Noto Naskh Arabic",serif}
+.n.pr rect{fill:var(--main);stroke:var(--main)}.n.pr text{fill:var(--onmain);font-weight:700}
+.n.sh rect{fill:var(--soft);stroke:var(--main)}
+.n.md rect{stroke:var(--acc);stroke-width:3}
+.n.src rect{fill:none;stroke-dasharray:5 4;stroke:var(--mute)}.n.src text{fill:var(--acc);font-weight:700}
+.n.sel rect{stroke:var(--acc);stroke-width:3;fill:var(--soft)}
+.n circle{fill:var(--acc)}.n .bd{fill:#fff;font:700 12px "IBM Plex Sans Arabic",sans-serif}
+.n{cursor:pointer}
+.e{fill:none;stroke:var(--line)}.e.an{stroke-dasharray:6 5}
+.el{fill:var(--mute);font:500 12px "IBM Plex Sans Arabic",sans-serif}
+.elb{fill:var(--card)}
+</style>
+<section class="tree" aria-label="الشجرة">
+  <div id="stats"></div>
+  <div id="stage">
+    <svg id="svg" role="img" aria-label="شجرة الإسناد"></svg>
+    <div id="empty">الصق الأسانيد في الخانة، أو اضغط «تحميل مثال».</div>
+    <div class="tools">
+      <button id="merge">دمج المحدَّدين</button>
+      <button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button>
+      <button id="fit">ملاءمة</button><button id="copy">نسخ SVG</button>
+    </div>
+  </div>
+  <div class="legend">
+    <span style="--c:var(--main)">النبي ﷺ</span>
+    <span style="--c:var(--soft);--b:var(--main)">الصحابة</span>
+    <span style="--c:var(--card);--b:var(--acc)">مدار (تفرّع عنه أكثر من تلميذ)، والرقم عدد الطرق</span>
+    <span style="--c:transparent;--b:var(--mute)">المصدر</span>
+    <span>الخط المتقطع: رواية بالعنعنة</span>
+  </div>
+  <div id="info">اضغط على أي راوٍ لعرض شيوخه وتلاميذه وصيغ الأداء.</div>
+</section>
+</main>
+
+<script src="dagre.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const PROPHET='النبي ﷺ';
+const SAMPLE=`البخاري | حدثنا الحميدي عبد الله بن الزبير قال حدثنا سفيان قال حدثنا يحيى بن سعيد الأنصاري قال أخبرني محمد بن إبراهيم التيمي أنه سمع علقمة بن وقاص الليثي يقول سمعت عمر بن الخطاب رضي الله عنه على المنبر قال سمعت رسول الله صلى الله عليه وسلم
+البخاري | حدثنا عبد الله بن مسلمة قال أخبرنا مالك عن يحيى بن سعيد عن محمد بن إبراهيم عن علقمة بن وقاص عن عمر أن رسول الله صلى الله عليه وسلم
+مسلم | حدثنا عبد الله بن مسلمة بن قعنب حدثنا مالك عن يحيى بن سعيد عن محمد بن إبراهيم عن علقمة بن وقاص عن عمر بن الخطاب قال قال رسول الله صلى الله عليه وسلم
+مسلم | حدثنا محمد بن رمح أخبرنا الليث عن يحيى بن سعيد عن محمد بن إبراهيم عن علقمة بن وقاص عن عمر بن الخطاب قال قال رسول الله صلى الله عليه وسلم
+الترمذي | حدثنا محمد بن المثنى حدثنا عبد الوهاب الثقفي عن يحيى بن سعيد عن محمد بن إبراهيم عن علقمة بن وقاص الليثي عن عمر بن الخطاب قال قال رسول الله صلى الله عليه وسلم
+النسائي | أخبرنا يحيى بن حبيب بن عربي عن حماد عن يحيى بن سعيد عن محمد بن إبراهيم عن علقمة بن وقاص عن عمر بن الخطاب قال قال رسول الله صلى الله عليه وسلم
+ابن ماجه | حدثنا أبو بكر بن أبي شيبة حدثنا يزيد بن هارون أنبأنا يحيى بن سعيد أن محمد بن إبراهيم التيمي أخبره أنه سمع علقمة بن وقاص أنه سمع عمر بن الخطاب وهو يخطب الناس فقال سمعت رسول الله صلى الله عليه وسلم`;
+const SAMPLE_AL=`عمر بن الخطاب = عمر
+يحيى بن سعيد الأنصاري = يحيى بن سعيد
+محمد بن إبراهيم التيمي = محمد بن إبراهيم
+علقمة بن وقاص الليثي = علقمة بن وقاص
+عبد الله بن مسلمة القعنبي = عبد الله بن مسلمة = عبد الله بن مسلمة بن قعنب`;
+
+const TASH=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const strip=s=>s.replace(TASH,'');
+const nw=w=>strip(w).replace(/[،,:؛;.«»"'()\[\]!?؟\-–—]/g,'').replace(/[أإآٱ]/g,'ا');
+const TERMS=new Set('حدثنا حدثني حدثه حدثهم اخبرنا اخبرني اخبره اخبرهم انبانا انباني نبانا ثنا نا انا ابنا سمعت سمعنا سمع عن قال قالت يقول تقول ان انه انها فقال يحدث قالا قالوا'.split(' '));
+const WEAK=new Set('قال قالت يقول تقول ان انه انها فقال قالا قالوا'.split(' '));
+const MATN=new Set('كان كانت كنا كنت جاء جاءت سئل سالت سالنا سال اتي اتى اتت اتيت رايت خرج خرجنا قام قمت لما بينما بينا ذكر ذكرت عرض اعرابيا رجلا رجل امراه امراة قيل قلت دخل دخلت صلى صلينا اني انا نهانا امرنا امر نهى يحدث يرفعه يبلغ يبلغ مرفوعا الا لقد قد هل ما من في اذا يخطب'.split(' '));
+const termOf=w=>{const n=nw(w);if(TERMS.has(n))return n;if(/^[وف]/.test(n)&&TERMS.has(n.slice(1)))return n.slice(1);return null};
+const key=s=>{let w=strip(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0600-\u06FF\sﷺ]/g,' ').trim().split(/\s+/);w=w.map((x,i)=>(x==='ابي'||x==='ابا')?'ابو':(i>0&&x==='ابن')?'بن':x);return w.join(' ')};
+
+function parseSegs(t){
+  const words=t.split(/\s+/).filter(Boolean);
+  const segs=[];let terms=[],buf=[];
+  const flush=()=>{if(!buf.length)return;
+    let name=buf.join(' ').replace(/[،,:؛;.«»"]/g,' ').replace(/\s-\s[^-]*-/g,' ').replace(/\s(وهو|وهي|وهم)\s(?!ابن|بن).*$/,'').replace(/\s(وكان|وكانا|وكانت|وكانوا)\s.*$/,'').replace(/\s+/g,' ').trim();
+    const strong=terms.filter(x=>!WEAK.has(x));const term=(strong.length?strong[strong.length-1]:terms[0])||'';
+    segs.push({name,term,all:terms});buf=[];terms=[]};
+  for(const w of words){
+    if(w==='@@P'){flush();segs.push({name:PROPHET,term:terms.filter(x=>!WEAK.has(x)).pop()||terms[0]||'',p:1,all:terms});terms=[];break}
+    if(w==='@@R'){flush();break}
+    const tm=termOf(w);
+    if(tm){if(buf.length)flush();terms.push(tm)}else buf.push(w);
+  }
+  flush();
+  // once the matn starts (كان، جاء رجل، أن أعرابياً…) skip words until the Prophet's mention
+  const out=[];let matn=false;
+  for(const s of segs){
+    if(!s.name)continue;
+    if(s.p){out.push(s);break}
+    if(matn)continue;
+    const f=nw(s.name.split(' ')[0]);
+    if(out.length&&(MATN.has(f)||/^ل(عبد|ابن|ابي|رسول|النبي)/.test(f))){matn=true;continue}
+    if(s.name.split(' ').length>9)break;
+    out.push(s);
+  }
+  return out;
+}
+// one line may hold several chains joined by tahweel (ح)
+function parseLine(line,i){
+  let src='طريق '+(i+1),body=line;
+  const bar=line.indexOf('|');
+  if(bar>=0){src=line.slice(0,bar).trim()||src;body=line.slice(bar+1)}
+  const t=strip(body).replace(/[\u200e\u200f]/g,'').replace(/صلى الله عليه و ?سلم|ﷺ|رض[يى] الله عنهما|رض[يى] الله عنها|رض[يى] الله عنهم|رض[يى] الله عنه|رحمه الله|عليه السلام|واللفظ له|على المنبر/g,' ')
+    .replace(/رسول الله|نبي الله|النبي/g,' @@P ')
+    .replace(/بمثله|بمثل|مثله|بنحوه|نحوه|بمعناه|بهذا الإسناد|بهذا الاسناد|بإسناده|باسناده/g,' @@R ')
+    .replace(/[،,]/g,' ');
+  const parts=(' '+t+' ').split(/\sح\s/).filter(s=>s.trim());
+  if(parts.length<2)return [{src,segs:parseSegs(parts[0]||'')}];
+  const tail=parseSegs(parts[parts.length-1]),out=[];
+  for(const p of parts.slice(0,-1)){
+    const s=parseSegs(p);if(!s.length)continue;
+    const last=key(s[s.length-1].name);
+    let idx=tail.findIndex(x=>!x.p&&key(x.name)===last);
+    if(idx>=0){out.push({src,segs:s.concat(tail.slice(idx+1))});continue}
+    idx=tail.findIndex(x=>x.all.includes('قالا')||x.all.includes('قالوا'));
+    out.push({src,segs:idx>0?s.concat(tail.slice(idx)):s});
+  }
+  out.push({src,segs:tail});
+  return out;
+}
+
+function aliasMap(){
+  const m=new Map();
+  for(const l of $('aliases').value.split('\n')){
+    const parts=l.split(/[=،]/).map(s=>s.trim()).filter(Boolean);
+    if(parts.length<2)continue;
+    for(const p of parts)m.set(key(p),parts[0]);
+  }
+  return m;
+}
+
+let G=null,sel=[];
+function build(){
+  const lines=$('isnads').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const al=aliasMap();
+  const chains=lines.flatMap(parseLine).filter(c=>c.segs.length);
+  const nodes=new Map(),edges=new Map();
+  const node=(k,label,type)=>{if(!nodes.has(k))nodes.set(k,{k,label,type,chains:new Set(),st:new Set(),te:new Set()});return nodes.get(k)};
+  chains.forEach((c,ci)=>{
+    const seq=[{k:'src:'+c.src,label:c.src,type:'src'}];
+    for(const s of c.segs){
+      if(s.p){seq.push({k:'P',label:PROPHET,type:'pr',term:s.term});continue}
+      let name=s.name,k1=key(name);
+      // "حدثنا أبي / عن أبيه / عن جده" → name them after the narrator they belong to
+      const prev=seq[seq.length-1];
+      if(/^(ابو|ابيه|ابوه)$/.test(k1)&&prev.type==='n')name='والد '+prev.label;
+      else if(/^(جده)$/.test(k1)&&prev.type==='n')name='جد '+prev.label.replace(/^والد /,'');
+      const k0=key(name),canon=al.get(k0);
+      const label=canon||name;
+      seq.push({k:canon?key(canon):k0,label,type:'n',term:s.term});
+    }
+    const seen=new Set();
+    for(let j=0;j<seq.length;j++){
+      const x=seq[j];if(seen.has(x.k))continue;seen.add(x.k);
+      node(x.k,x.label,x.type).chains.add(ci);
+      if(j>0){
+        const st=seq[j-1],te=x,ek=te.k+'>'+st.k;
+        if(!edges.has(ek))edges.set(ek,{a:te.k,b:st.k,terms:new Set(),chains:new Set()});
+        const e=edges.get(ek);e.chains.add(ci);if(te.term)e.terms.add(te.term);
+        nodes.get(st.k).te.add(te.k);nodes.get(te.k).st.add(st.k);
+      }
+    }
+  });
+  G={chains,nodes,edges};
+  preview();render();
+  try{localStorage.setItem('isnad-tree',JSON.stringify({i:$('isnads').value,a:$('aliases').value}))}catch(e){}
+}
+
+function preview(){
+  const p=$('preview');p.replaceChildren();
+  G.chains.forEach(c=>{
+    const d=document.createElement('div');
+    const s=document.createElement('span');s.className='src';s.textContent=c.src;d.append(s);
+    for(const x of c.segs){
+      const t=document.createElement('i');t.textContent=' ← '+(x.term||'')+' ';d.append(t);
+      const b=document.createElement('b');b.textContent=x.name;d.append(b);
+    }
+    p.append(d);
+  });
+}
+
+const cv=document.createElement('canvas').getContext('2d');
+const tw=(s,f)=>{cv.font=f;return cv.measureText(s).width};
+let vb={x:0,y:0,w:100,h:100},full=null;
+
+function render(){
+  const svg=$('svg');svg.replaceChildren();
+  const N=G.nodes;
+  $('empty').style.display=N.size?'none':'grid';
+  stats();
+  if(!N.size){$('info').textContent='اضغط على أي راوٍ لعرض شيوخه وتلاميذه وصيغ الأداء.';return}
+  const g=new dagre.graphlib.Graph({multigraph:false});
+  g.setGraph({rankdir:'TB',nodesep:22,ranksep:62,edgesep:10,marginx:24,marginy:24});
+  g.setDefaultEdgeLabel(()=>({}));
+  const nf='500 15px "Noto Naskh Arabic"',bf='700 15px "Noto Naskh Arabic"',ef='500 12px "IBM Plex Sans Arabic"';
+  const prophetStudents=N.get('P')?N.get('P').st:new Set();
+  for(const n of N.values()){
+    n.cls=n.type==='pr'?'pr':n.type==='src'?'src':prophetStudents.has(n.k)?'sh':'';
+    n.madar=n.type==='n'&&n.st.size>1;
+    g.setNode(n.k,{width:Math.max(64,tw(n.label,n.type==='n'?nf:bf)+30+(n.madar?18:0)),height:40});
+  }
+  for(const e of G.edges.values()){
+    const lab=[...e.terms].join(' / ');
+    g.setEdge(e.a,e.b,{lab,width:lab?tw(lab,ef)+12:0,height:lab?18:0,labelpos:'c'});
+  }
+  dagre.layout(g);
+  const eg=document.createElementNS(NS,'g'),ng=document.createElementNS(NS,'g');svg.append(eg,ng);
+  for(const ed of g.edges()){
+    const o=g.edge(ed),e=G.edges.get(ed.v+'>'+ed.w),pts=o.points;
+    let d='M'+pts[0].x+','+pts[0].y;
+    for(let i=1;i<pts.length-1;i++){const m={x:(pts[i].x+pts[i+1].x)/2,y:(pts[i].y+pts[i+1].y)/2};d+=` Q${pts[i].x},${pts[i].y} ${i===pts.length-2?pts[i+1].x:m.x},${i===pts.length-2?pts[i+1].y:m.y}`}
+    if(pts.length===2)d+=' L'+pts[1].x+','+pts[1].y;
+    const p=document.createElementNS(NS,'path');p.setAttribute('d',d);
+    p.setAttribute('class','e'+(e.terms.size===1&&e.terms.has('عن')?' an':''));
+    p.setAttribute('stroke-width',Math.min(1.4+e.chains.size*.7,7));eg.append(p);
+    if(o.lab){
+      const r=document.createElementNS(NS,'rect');r.setAttribute('class','elb');
+      r.setAttribute('x',o.x-o.width/2);r.setAttribute('y',o.y-9);r.setAttribute('width',o.width);r.setAttribute('height',18);r.setAttribute('rx',4);
+      const t=document.createElementNS(NS,'text');t.setAttribute('class','el');t.setAttribute('x',o.x);t.setAttribute('y',o.y+4);t.setAttribute('text-anchor','middle');t.textContent=o.lab;
+      eg.append(r,t);
+    }
+  }
+  for(const k of g.nodes()){
+    const o=g.node(k),n=N.get(k);
+    const G1=document.createElementNS(NS,'g');G1.setAttribute('class','n '+n.cls+(n.madar?' md':'')+(sel.includes(k)?' sel':''));
+    G1.setAttribute('transform',`translate(${o.x},${o.y})`);G1.dataset.k=k;G1.setAttribute('tabindex','0');
+    const r=document.createElementNS(NS,'rect');r.setAttribute('x',-o.width/2);r.setAttribute('y',-20);r.setAttribute('width',o.width);r.setAttribute('height',40);r.setAttribute('rx',n.type==='src'?4:12);
+    const t=document.createElementNS(NS,'text');t.setAttribute('text-anchor','middle');t.setAttribute('y',5);t.setAttribute('x',n.madar?-9:0);t.textContent=n.label;
+    G1.append(r,t);
+    if(n.madar){const c=document.createElementNS(NS,'circle');c.setAttribute('cx',o.width/2-15);c.setAttribute('cy',0);c.setAttribute('r',10);
+      const b=document.createElementNS(NS,'text');b.setAttribute('class','bd');b.setAttribute('x',o.width/2-15);b.setAttribute('y',4);b.setAttribute('text-anchor','middle');b.textContent=n.chains.size;G1.append(c,b)}
+    const ttl=document.createElementNS(NS,'title');ttl.textContent=n.label+' — '+n.chains.size+' طريق';G1.append(ttl);
+    ng.append(G1);
+  }
+  const gg=g.graph();full={x:0,y:0,w:gg.width||100,h:gg.height||100};
+  fit();
+}
+
+function stats(){
+  const S=$('stats');S.replaceChildren();
+  if(!G.nodes.size)return;
+  const N=[...G.nodes.values()],nar=N.filter(n=>n.type==='n');
+  const madars=nar.filter(n=>n.st.size>1);
+  // depth from the Prophet (or roots)
+  const depth=new Map(),q=[];
+  const roots=G.nodes.has('P')?['P']:N.filter(n=>!n.te.size).map(n=>n.k);
+  roots.forEach(r=>{depth.set(r,0);q.push(r)});
+  while(q.length){const k=q.shift();for(const s of G.nodes.get(k).st)if(!depth.has(s)){depth.set(s,depth.get(k)+1);q.push(s)}}
+  const done=G.chains.filter(c=>c.segs.some(s=>s.p));
+  const minLen=Math.min(...(done.length?done:G.chains).map(c=>c.segs.filter(s=>!s.p).length));
+  const per=[];for(const n of nar){const d=depth.get(n.k);if(d>=1&&d<=minLen)per[d]=(per[d]||0)+1}
+  let mn=Infinity,at=0;per.forEach((c,d)=>{if(c&&c<mn){mn=c;at=d}});
+  const main=madars.sort((a,b)=>b.chains.size-a.chains.size||(depth.get(b.k)||0)-(depth.get(a.k)||0))[0];
+  const kind=!isFinite(mn)?'—':mn===1?'غريب':mn===2?'عزيز':'مشهور';
+  const box=(v,l,c)=>{const d=document.createElement('div');if(c)d.className=c;const b=document.createElement('b');b.textContent=v;const s=document.createElement('span');s.textContent=l;d.append(b,s);S.append(d)};
+  box(G.chains.length,'طريقاً');
+  box(nar.length,'راوياً');
+  box(G.nodes.has('P')?G.nodes.get('P').st.size:'—','صحابياً');
+  box(main?main.label:'لا يوجد','المدار الرئيس','acc');
+  box(kind,isFinite(mn)?`تقريبياً: أقل عدد ${mn} في الطبقة ${at}`:'الحكم العددي');
+}
+
+function info(k){
+  const n=G.nodes.get(k),I=$('info');I.replaceChildren();
+  const h=document.createElement('h3');h.textContent=n.label;I.append(h);
+  const line=(a,b)=>{const p=document.createElement('p');const s=document.createElement('strong');s.textContent=a+': ';p.append(s,document.createTextNode(b||'—'));I.append(p)};
+  const lab=x=>G.nodes.get(x).label;
+  const forms=k2=>{const e=G.edges.get(k2);return e&&e.terms.size?' ('+[...e.terms].join('/')+')':''};
+  line('عدد الطرق',n.chains.size+' من '+G.chains.length);
+  line('المصادر',[...new Set([...n.chains].map(i=>G.chains[i].src))].join('، '));
+  if(n.type!=='src')line('تلاميذه',[...n.st].map(s=>lab(s)+forms(k+'>'+s)).join('، '));
+  if(n.type!=='pr')line('شيوخه',[...n.te].map(t=>lab(t)+forms(t+'>'+k)).join('، '));
+}
+
+// selection + merge
+$('svg').addEventListener('click',e=>{
+  const g=e.target.closest('.n');if(!g||moved)return;
+  const k=g.dataset.k;info(k);
+  if(G.nodes.get(k).type!=='n'){sel=[];}else{sel=sel.includes(k)?sel.filter(x=>x!==k):[...sel,k].slice(-2)}
+  document.querySelectorAll('.n').forEach(x=>x.classList.toggle('sel',sel.includes(x.dataset.k)));
+  $('merge').style.display=sel.length===2?'block':'none';
+});
+$('svg').addEventListener('keydown',e=>{if(e.key==='Enter'){const g=e.target.closest('.n');if(g)info(g.dataset.k)}});
+$('merge').onclick=()=>{
+  const [a,b]=sel.map(k=>G.nodes.get(k));
+  const keep=a.chains.size>=b.chains.size?a:b,drop=keep===a?b:a;
+  const ta=$('aliases');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+keep.label+' = '+drop.label;
+  sel=[];$('merge').style.display='none';build();
+};
+
+// pan & zoom
+const svg=$('svg');let drag=null,moved=false;
+function setVB(){svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function fit(){if(!full)return;const r=svg.getBoundingClientRect(),ar=r.width/r.height||1;let w=full.w,h=full.h;if(w/h>ar)h=w/ar;else w=h*ar;vb={x:full.x-(w-full.w)/2,y:full.y-(h-full.h)/2,w,h};setVB()}
+function zoom(f,cx,cy){const r=svg.getBoundingClientRect();cx=cx??r.width/2;cy=cy??r.height/2;const px=vb.x+cx/r.width*vb.w,py=vb.y+cy/r.height*vb.h;vb.w*=f;vb.h*=f;vb.x=px-cx/r.width*vb.w;vb.y=py-cy/r.height*vb.h;setVB()}
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoom(e.deltaY>0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y};moved=false});
+addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){moved=true;svg.classList.add('drag')}vb.x=drag.vx-dx/r.width*vb.w;vb.y=drag.vy-dy/r.height*vb.h;setVB()});
+addEventListener('pointerup',()=>{drag=null;svg.classList.remove('drag');setTimeout(()=>moved=false,0)});
+$('zin').onclick=()=>zoom(1/1.25);$('zout').onclick=()=>zoom(1.25);$('fit').onclick=fit;
+const ro=new ResizeObserver(fit);ro.observe($('stage'));
+
+$('copy').onclick=async()=>{
+  if(!full)return;
+  const c=svg.cloneNode(true);c.setAttribute('xmlns',NS);c.setAttribute('viewBox',`0 0 ${full.w} ${full.h}`);c.setAttribute('width',full.w);c.setAttribute('height',full.h);c.setAttribute('direction','rtl');
+  const st=document.createElementNS(NS,'style');
+  st.textContent='.n rect{fill:#fff;stroke:#9db5b1;stroke-width:1.5}.n text{fill:#14201f;font:500 15px "Noto Naskh Arabic",serif}.n.pr rect{fill:#0f5c55;stroke:#0f5c55}.n.pr text{fill:#fff;font-weight:700}.n.sh rect{fill:#e6f2f0;stroke:#0f5c55}.n.md rect{stroke:#c2410c;stroke-width:3}.n.src rect{fill:none;stroke-dasharray:5 4;stroke:#5b6b69}.n.src text{fill:#c2410c;font-weight:700}.n circle{fill:#c2410c}.n .bd{fill:#fff;font:700 12px sans-serif}.e{fill:none;stroke:#9db5b1}.e.an{stroke-dasharray:6 5}.el{fill:#5b6b69;font:500 12px sans-serif}.elb{fill:#fff}';
+  c.prepend(st);
+  try{await navigator.clipboard.writeText(c.outerHTML);$('copy').textContent='تم النسخ'}catch(e){$('copy').textContent='تعذّر النسخ'}
+  setTimeout(()=>$('copy').textContent='نسخ SVG',1600);
+};
+
+// ===== جمع الطرق من الكتب التسعة =====
+const BOOKS=[['bukhari','البخاري'],['muslim','مسلم'],['abudawud','أبو داود'],['tirmidhi','الترمذي'],['nasai','النسائي'],['ibnmajah','ابن ماجه'],['malik','الموطأ'],['darimi','الدارمي'],['ahmed','أحمد']];
+const SIX=['bukhari','muslim','abudawud','tirmidhi','nasai','ibnmajah'];
+const BN=Object.fromEntries(BOOKS);
+const DATA=b=>'data/'+b+'.json';
+const cache={};let found=[];
+const norm=s=>strip(s).replace(/[\u200e\u200f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0621-\u064A\s]/g,' ').replace(/\s+/g,' ').trim();
+$('books').innerHTML=BOOKS.map(([b,n])=>`<label><input type="checkbox" id="bk-${b}" checked> ${n}${b==='ahmed'?' (جزء)':''}</label>`).join('');
+const fs=t=>$('fstatus').textContent=t;
+async function load(b){
+  if(cache[b])return cache[b];
+  const r=await fetch(DATA(b));if(!r.ok)throw new Error(r.status);
+  let txt;
+  if(r.body&&r.body.getReader){
+    const rd=r.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;fs(`جارٍ تحميل ${BN[b]}… ${(got/1048576).toFixed(1)} م.ب`)}
+    txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  }else txt=await r.text();
+  let d=JSON.parse(txt);
+  if(d.hadiths)d=d.hadiths.map(h=>[h.idInBook,strip(h.arabic).replace(/[\u200e\u200f]/g,'').replace(/\s+/g,' ').trim()]);
+  return cache[b]=d.map(([id,t])=>({id,t,n:norm(t)}));
+}
+function splitIsnad(t){
+  const m=t.match(/(رسول الله|النبي|نبي الله)( صلى الله عليه وسلم)?/);
+  if(m){const e=m.index+m[0].length;return {is:t.slice(0,e),rest:t.slice(e),ok:true}}
+  const w=t.split(' ');return {is:w.slice(0,40).join(' '),rest:w.slice(40).join(' '),ok:false};
+}
+async function search(){
+  const q=norm($('q').value);if(!q){fs('اكتب طرف الحديث أولاً.');return}
+  const sel=BOOKS.filter(([b])=>$('bk-'+b).checked).map(([b])=>b);
+  if(!sel.length){fs('اختر كتاباً واحداً على الأقل.');return}
+  const words=q.split(' '),all=$('allwords').checked;
+  $('go').disabled=true;found=[];
+  try{
+    for(const b of sel){
+      const rows=await load(b);fs(`البحث في ${BN[b]}…`);
+      for(const r of rows)if(all?words.every(w=>r.n.includes(w)):r.n.includes(q)){
+        const s=splitIsnad(r.t);
+        found.push({b,id:r.id,is:s.is,rest:s.rest,ok:s.ok||!/(بمثله|بمثل|مثله|بنحوه|نحوه|بمعناه|بهذا الإسناد|بإسناده)/.test(r.t)});
+      }
+    }
+  }catch(e){fs('تعذّر تحميل البيانات. تأكد من الاتصال ثم أعد المحاولة.');$('go').disabled=false;return}
+  $('go').disabled=false;
+  showResults(sel);
+}
+function zawaid(sel){
+  const has=new Set(found.map(f=>f.b)),Z=$('zawaid');Z.replaceChildren();
+  if(!has.size)return;
+  const name=b=>BN[b],list=a=>a.map(name).join('، ');
+  const in6=SIX.filter(b=>has.has(b)),out6=[...has].filter(b=>!SIX.includes(b));
+  const msgs=[];
+  const B=has.has('bukhari'),M=has.has('muslim');
+  if(B&&M)msgs.push('<b>متفق عليه</b>: أخرجه البخاري ومسلم.');
+  else if(B||M)msgs.push(`<b>انفرد به ${B?'البخاري':'مسلم'}</b> عن صاحبه.`);
+  else if(in6.length)msgs.push(`ليس في الصحيحين، فهو <b>من زوائد ${list(in6)} على الصحيحين</b>.`);
+  if(in6.length===1&&!(B||M))msgs.push(`وهو <b>من زوائد ${name(in6[0])} على بقية الكتب الستة</b>.`);
+  if(!in6.length)msgs.push(`ليس في الكتب الستة، فهو <b>من زوائد ${list(out6)} على الكتب الستة</b>.`);
+  else if(out6.length)msgs.push(`وأخرجه أيضاً خارج الستة: ${list(out6)}.`);
+  const miss=SIX.filter(b=>!sel.includes(b));
+  const p=document.createElement('div');p.innerHTML=msgs.join(' ');Z.append(p);
+  const n=document.createElement('p');n.className='hint';
+  n.textContent='حكم تقريبي بحسب الكتب التي بحثتَ فيها وبحسب ألفاظ البحث؛ فقد يكون الحديث في كتاب آخر بلفظ مختلف.'+(miss.length?` لم تبحث في: ${list(miss)}.`:'');
+  Z.append(n);
+}
+function showResults(sel){
+  const R=$('results');R.replaceChildren();zawaid(sel);
+  const per=BOOKS.filter(([b])=>found.some(f=>f.b===b)).map(([b,n])=>`${n} (${found.filter(f=>f.b===b).length})`);
+  if(!found.length){fs('لم أجد نتائج. جرّب كلمات أقل، أو ألغِ بعض الكلمات المختلفة في اللفظ.');$('ract').hidden=true;return}
+  const cap=300;
+  fs(`وجدت ${found.length} نتيجة: ${per.join('، ')}${found.length>cap?` — أعرض أول ${cap}`:''}. الطرق التي تُحيل على إسناد قبلها (بمثله، بهذا الإسناد) غير محددة.`);
+  found.slice(0,cap).forEach((f,i)=>{
+    const l=document.createElement('label');l.className='res'+(f.ok?'':' ref');
+    const c=document.createElement('input');c.type='checkbox';c.checked=f.ok;c.dataset.i=i;
+    const d=document.createElement('div');
+    const b=document.createElement('b');b.textContent=BN[f.b]+' '+f.id+' ';
+    const s=document.createElement('span');s.className='is';s.textContent=f.is;d.append(b,s);
+    const m=document.createElement('small');m.textContent=f.rest.slice(0,140)+(f.rest.length>140?'…':'');
+    l.append(c,d,m);R.append(l);
+  });
+  $('ract').hidden=false;
+}
+function picked(){return [...document.querySelectorAll('#results input:checked')].map(c=>found[+c.dataset.i]).map(f=>`${BN[f.b]} ${f.id} | ${f.is}`)}
+$('go').onclick=search;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search()}});
+$('addsel').onclick=()=>{const p=picked();if(!p.length)return;const ta=$('isnads');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+p.join('\n');sel=[];build();$('isnads').scrollIntoView({behavior:'smooth',block:'start'})};
+$('repsel').onclick=()=>{const p=picked();if(!p.length)return;$('isnads').value=p.join('\n');$('aliases').value='';sel=[];build();$('isnads').scrollIntoView({behavior:'smooth',block:'start'})};
+
+let tm;
+const later=()=>{clearTimeout(tm);tm=setTimeout(build,350)};
+$('isnads').addEventListener('input',later);$('aliases').addEventListener('input',later);
+$('sample').onclick=()=>{$('isnads').value=SAMPLE;$('aliases').value=SAMPLE_AL;sel=[];build()};
+$('clear').onclick=()=>{$('isnads').value='';$('aliases').value='';sel=[];build()};
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem('isnad-tree')||'null')}catch(e){}
+if(saved&&saved.i){$('isnads').value=saved.i;$('aliases').value=saved.a||''}
+else{$('isnads').value=SAMPLE;$('aliases').value=SAMPLE_AL}
+build();
+if(document.fonts)document.fonts.ready.then(build);
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
