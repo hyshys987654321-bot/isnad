@@ -1,5 +1,5 @@
 // مشجر الأسانيد — يعمل دون إنترنت
-const VER='isnad-v1';
+const VER='isnad-v2';
 const CORE=['./','index.html','manifest.webmanifest','dagre.min.js','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VER&&k!=='isnad-data').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

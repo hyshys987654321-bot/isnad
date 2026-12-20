@@ -162,9 +162,9 @@ const SAMPLE_AL=`عمر بن الخطاب = عمر
 const TASH=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const strip=s=>s.replace(TASH,'');
 const nw=w=>strip(w).replace(/[،,:؛;.«»"'()\[\]!?؟\-–—]/g,'').replace(/[أإآٱ]/g,'ا');
-const TERMS=new Set('حدثنا حدثني حدثه حدثهم اخبرنا اخبرني اخبره اخبرهم انبانا انباني نبانا ثنا نا انا ابنا سمعت سمعنا سمع عن قال قالت يقول تقول ان انه انها فقال يحدث قالا قالوا'.split(' '));
+const TERMS=new Set('حدثنا حدثني حدثه حدثهم اخبرنا اخبرني اخبره اخبرهم انبانا انباني نبانا ثنا نا انا ابنا سمعت سمعنا سمع عن قال قالت يقول تقول ان انه انها فقال يحدث قالا قالوا سمعته سمعتها سمعناه حدثناه اخبرناه'.split(' '));
 const WEAK=new Set('قال قالت يقول تقول ان انه انها فقال قالا قالوا'.split(' '));
-const MATN=new Set('كان كانت كنا كنت جاء جاءت سئل سالت سالنا سال اتي اتى اتت اتيت رايت خرج خرجنا قام قمت لما بينما بينا ذكر ذكرت عرض اعرابيا رجلا رجل امراه امراة قيل قلت دخل دخلت صلى صلينا اني انا نهانا امرنا امر نهى يحدث يرفعه يبلغ يبلغ مرفوعا الا لقد قد هل ما من في اذا يخطب'.split(' '));
+const MATN=new Set('كان كانت كنا كنت جاء جاءت سئل سالت سالنا سال اتي اتى اتت اتيت رايت خرج خرجنا قام قمت لما بينما بينا ذكر ذكرت عرض اعرابيا رجلا رجل امراه امراة قيل قلت دخل دخلت صلى صلينا اني انا نهانا امرنا امر نهى يحدث يرفعه يبلغ يبلغ مرفوعا الا لقد قد هل ما من في اذا يخطب واهوي واهوى واشار فاشار'.split(' '));
 const termOf=w=>{const n=nw(w);if(TERMS.has(n))return n;if(/^[وف]/.test(n)&&TERMS.has(n.slice(1)))return n.slice(1);return null};
 const key=s=>{let w=strip(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0600-\u06FF\sﷺ]/g,' ').trim().split(/\s+/);w=w.map((x,i)=>(x==='ابي'||x==='ابا')?'ابو':(i>0&&x==='ابن')?'بن':x);return w.join(' ')};
 
@@ -172,7 +172,7 @@ function parseSegs(t){
   const words=t.split(/\s+/).filter(Boolean);
   const segs=[];let terms=[],buf=[];
   const flush=()=>{if(!buf.length)return;
-    let name=buf.join(' ').replace(/[،,:؛;.«»"]/g,' ').replace(/\s-\s[^-]*-/g,' ').replace(/\s(وهو|وهي|وهم)\s(?!ابن|بن).*$/,'').replace(/\s(وكان|وكانا|وكانت|وكانوا)\s.*$/,'').replace(/\s+/g,' ').trim();
+    let name=buf.join(' ').replace(/[،,:؛;.«»"]/g,' ').replace(/\s-\s[^-]*-/g,' ').replace(/\s(وهو|وهي|وهم)\s(?!ابن|بن).*$/,'').replace(/\s(وكان|وكانا|وكانت|وكانوا)\s.*$/,'').replace(/\s-\s.*$/,'').replace(/\sصاحب$/,'').replace(/^[-\s]+|[-\s]+$/g,'').replace(/\s+/g,' ').trim();
     const strong=terms.filter(x=>!WEAK.has(x));const term=(strong.length?strong[strong.length-1]:terms[0])||'';
     segs.push({name,term,all:terms});buf=[];terms=[]};
   for(const w of words){
@@ -185,7 +185,7 @@ function parseSegs(t){
   // once the matn starts (كان، جاء رجل، أن أعرابياً…) skip words until the Prophet's mention
   const out=[];let matn=false;
   for(const s of segs){
-    if(!s.name)continue;
+    if(!s.name||(!s.p&&!/[\u0621-\u064A]/.test(s.name)))continue;
     if(s.p){out.push(s);break}
     if(matn)continue;
     const f=nw(s.name.split(' ')[0]);
@@ -244,7 +244,7 @@ function build(){
       // "حدثنا أبي / عن أبيه / عن جده" → name them after the narrator they belong to
       const prev=seq[seq.length-1];
       if(/^(ابو|ابيه|ابوه)$/.test(k1)&&prev.type==='n')name='والد '+prev.label;
-      else if(/^(جده)$/.test(k1)&&prev.type==='n')name='جد '+prev.label.replace(/^والد /,'');
+      else if(/^(جده|جدي)$/.test(k1)&&prev.type==='n')name='جد '+prev.label.replace(/^والد /,'');
       const k0=key(name),canon=al.get(k0);
       const label=canon||name;
       seq.push({k:canon?key(canon):k0,label,type:'n',term:s.term});
