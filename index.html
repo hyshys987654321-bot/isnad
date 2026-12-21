@@ -39,6 +39,10 @@ label{font-weight:700}
 label small{font-weight:400;color:var(--mute)}
 textarea{width:100%;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:var(--card);font:16px/1.9 "Noto Naskh Arabic",serif;resize:vertical}
 #isnads{min-height:300px}#aliases{min-height:120px}
+#automerge{display:flex;flex-wrap:wrap;gap:6px}
+#automerge .hint{flex-basis:100%}
+.am{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:2px 4px 2px 12px;font:14px "Noto Naskh Arabic",serif}
+.am button{min-height:30px;min-width:30px;padding:0;border-radius:50%;border:0;background:transparent;color:var(--acc);font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .hint{font-size:14px;color:var(--mute);margin:0}
 #preview{display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -59,6 +63,10 @@ textarea{width:100%;border:1px solid var(--bd);border-radius:12px;padding:10px 1
 #zawaid{background:var(--card);border-inline-start:4px solid var(--acc);border-radius:8px;padding:8px 12px;font-size:15px}
 #zawaid:empty{display:none}
 #zawaid b{color:var(--acc)}
+.tb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--main);color:var(--main);background:var(--card);text-decoration:none;font-weight:700;font-size:15px}
+.res .tb{grid-column:2;justify-self:start;min-height:34px;padding:0 10px;font-size:13px;border-color:var(--bd)}
+#toast{position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
 </style>
 <header><div><h1>كلية المسجد النبوي — قسم السنة <span class="by">(حازم الشاعر)</span></h1><p>مُشجِّر الأسانيد: الصق طرق الحديث، وتُرسَم شجرة التخريج فوراً.</p></div></header>
 <main>
@@ -69,7 +77,7 @@ textarea{width:100%;border:1px solid var(--bd);border-radius:12px;padding:10px 1
       <input id="q" type="search" placeholder="اكتب طرف الحديث، مثل: بني الإسلام على خمس" aria-label="طرف الحديث">
       <div class="books" id="books"></div>
       <label class="chk"><input type="checkbox" id="allwords"> البحث بكل الكلمات بأي ترتيب (لا بالعبارة حرفياً)</label>
-      <div class="row"><button class="pri" id="go">ابحث عن الطرق</button></div>
+      <div class="row"><button class="pri" id="go">ابحث عن الطرق</button><a class="tb" id="turathq" href="https://app.turath.io/" target="_blank" rel="noopener">ابحث في تراث ↗</a></div>
       <div id="fstatus" class="hint"></div>
       <div id="zawaid"></div>
       <div id="results"></div>
@@ -82,7 +90,9 @@ textarea{width:100%;border:1px solid var(--bd);border-radius:12px;padding:10px 1
   <div class="row"><button class="pri" id="sample">تحميل مثال</button><button id="clear">مسح</button></div>
   <label for="aliases">توحيد أسماء الرواة <small>— الاسم المعتمد أولاً ثم صوره الأخرى</small></label>
   <textarea id="aliases" spellcheck="false" placeholder="الزهري = ابن شهاب = محمد بن مسلم"></textarea>
-  <p class="hint">إذا ورد الراوي الواحد بأكثر من صورة (عمر / عمر بن الخطاب) فوحّدها هنا، أو اضغط على عقدتين في الشجرة ثم «دمج».</p>
+  <label class="chk"><input type="checkbox" id="autoal" checked> توحيد أسماء الرواة تلقائياً</label>
+  <div id="automerge"></div>
+  <p class="hint">يوحّد التطبيق صور الاسم الواحد إذا اشتركت في شيخ أو تلميذ (عمر / عمر بن الخطاب)، أو دلّت التراجم على أنها لرجل واحد (عامر / الشعبي). وما فاته فوحّده هنا يدوياً، وما أخطأ فيه فاكتبه بعلامة ≠ (مثل: سفيان ≠ سفيان الثوري).</p>
   <label>تحليل الطرق <small>— راجع أن الأسماء انفصلت صحيحاً</small></label>
   <div id="preview"></div>
 </section>
@@ -143,6 +153,7 @@ textarea{width:100%;border:1px solid var(--bd);border-radius:12px;padding:10px 1
     <span style="--c:transparent;--b:var(--mute)">المصدر</span>
     <span>الخط المتقطع: رواية بالعنعنة</span>
   </div>
+  <div id="toast" role="status"></div>
   <div id="info">اضغط على أي راوٍ لعرض شيوخه وتلاميذه وصيغ الأداء.</div>
 </section>
 </main>
@@ -174,7 +185,7 @@ const WEAK=new Set('قال قالت يقول تقول ان انه انها فق�
 const MATN=new Set('كان كانت كنا كنت جاء جاءت سئل سالت سالنا سال اتي اتى اتت اتيت رايت خرج خرجنا قام قمت لما بينما بينا ذكر ذكرت عرض اعرابيا رجلا رجل امراه امراة قيل قلت دخل دخلت صلى صلينا اني انا نهانا امرنا امر نهى يحدث يرفعه يبلغ يبلغ مرفوعا الا لقد قد هل ما من في اذا يخطب واهوي واهوى واشار فاشار'.split(' '));
 const STORY=new Set('دخلت دخلنا انطلقت انطلقنا اتيت اتينا سالت سالنا جئت لقيت'.split(' '));
 const termOf=w=>{const n=nw(w);if(TERMS.has(n))return n;if(/^[وف]/.test(n)&&TERMS.has(n.slice(1)))return n.slice(1);return null};
-const key=s=>{let w=strip(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0600-\u06FF\sﷺ]/g,' ').trim().split(/\s+/);w=w.map((x,i)=>(x==='ابي'||x==='ابا')?'ابو':(i>0&&x==='ابن')?'بن':x);return w.join(' ')};
+const key=s=>{let w=strip(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0600-\u06FF\sﷺ]/g,' ').trim().split(/\s+/);w=w.map((x,i)=>(x==='ابي'||x==='ابا')?'ابو':(i>0&&x==='ابن')?'بن':x.length>3?x.replace(/اء$/,'ا'):x);return w.join(' ')};
 
 function parseSegs(t){
   const words=t.split(/\s+/).filter(Boolean);
@@ -251,21 +262,20 @@ function parseLine(line,i){
   return out;
 }
 
+const pk=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 function aliasMap(){
-  const m=new Map();
+  const m=new Map();m.not=new Set();
   for(const l of $('aliases').value.split('\n')){
+    if(/≠|!=/.test(l)){const [x,y]=l.split(/≠|!=/).map(s=>s.trim());if(x&&y)m.not.add(pk(key(x),key(y)));continue}
     const parts=l.split(/[=،]/).map(s=>s.trim()).filter(Boolean);
     if(parts.length<2)continue;
     for(const p of parts)m.set(key(p),parts[0]);
   }
   return m;
 }
-
-let G=null,sel=[];
-function build(){
-  const lines=$('isnads').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  const al=aliasMap();
-  const chains=lines.flatMap(parseLine).filter(c=>c.segs.length);
+const AMBIG=new Set('سفيان حماد هشام يحيي محمد احمد عبد ابراهيم اسماعيل سليمان سعيد عمرو علي الحسن الحسين داود موسي عيسي يزيد مالك'.split(' '));
+const COMBINED=/\sو(?=[^\s]+\s(?:بن|ابن)\s)|\sو(?=عبد\s)/;
+function makeGraph(chains,al,auto){
   const nodes=new Map(),edges=new Map();
   const node=(k,label,type)=>{if(!nodes.has(k))nodes.set(k,{k,label,type,chains:new Set(),st:new Set(),te:new Set()});return nodes.get(k)};
   chains.forEach((c,ci)=>{
@@ -277,9 +287,9 @@ function build(){
       const prev=seq[seq.length-1];
       if(/^(ابو|ابيه|ابوه)$/.test(k1)&&prev.type==='n')name='والد '+prev.label;
       else if(/^(جده|جدي)$/.test(k1)&&prev.type==='n')name='جد '+prev.label.replace(/^والد /,'');
-      const k0=key(name),canon=al.get(k0);
-      const label=canon||name;
-      seq.push({k:canon?key(canon):k0,label,type:'n',term:s.term});
+      let label=al.get(key(name))||name,kk=key(label);
+      if(auto.has(kk)){label=auto.get(kk);kk=key(label)}
+      seq.push({k:kk,label,type:'n',term:s.term});
     }
     const seen=new Set();
     for(let j=0;j<seq.length;j++){
@@ -293,9 +303,75 @@ function build(){
       }
     }
   });
-  G={chains,nodes,edges};
-  preview();render();
-  try{localStorage.setItem('isnad-tree',JSON.stringify({i:$('isnads').value,a:$('aliases').value}))}catch(e){}
+  return {chains,nodes,edges};
+}
+// ===== التوحيد التلقائي =====
+// يُدمج راويان إذا اشتركا في شيخ أو تلميذ في الشجرة، ولم يجتمعا في طريق واحد، وكان
+// (١) اسم أحدهما داخلاً في اسم الآخر (عمر ⊂ عمر بن الخطاب)، أو (٢) دلّت التراجم على أنهما رجل واحد (عامر = الشعبي).
+function findMerges(g,not){
+  const ns=[...g.nodes.values()].filter(n=>n.type==='n'&&!/^(والد|جد) /.test(n.label)&&!COMBINED.test(n.label));
+  const nb=n=>[...n.te,...n.st].filter(k=>g.nodes.get(k).type!=='src');
+  const best=new Map();
+  if(RJ){const keep=G;G=g;for(const n of ns){const r=rank(n);const t=r&&r.k[0];if(t&&t.s>=8)best.set(n.k,t.e.id)}G=keep}
+  const par=new Map(ns.map(n=>[n.k,n.k]));const find=x=>par.get(x)===x?x:find(par.get(x));
+  for(let i=0;i<ns.length;i++)for(let j=i+1;j<ns.length;j++){
+    const A=ns[i],B=ns[j];
+    if(not.has(pk(A.k,B.k)))continue;
+    if([...A.chains].some(c=>B.chains.has(c)))continue;
+    const nbA=new Set(nb(A));if(!nb(B).some(k=>nbA.has(k)))continue;
+    const da=w=>w.length>4?w.replace(/^ال/,''):w;   // النعمان = نعمان
+    const ta=A.k.split(' ').map(da),tb=B.k.split(' ').map(da);const [sh,lo]=ta.length<=tb.length?[ta,tb]:[tb,ta];
+    const subset=sh.every(w=>lo.includes(w))&&sh.some(w=>!RSTOP.has(w));
+    const same=best.has(A.k)&&best.get(A.k)===best.get(B.k);
+    // الاسم المفرد (سفيان، حماد، عمر) قد يكون لأكثر من راوٍ، فلا يُدمج إلا إذا دلّت التراجم على أنه الرجل نفسه
+    let ok=same||(subset&&sh.length>1);
+    if(sh.length===1){const w=A.k.split(' ').length===1?A.k:B.k;   // الاسم المفرد
+      if(AMBIG.has(w))ok=false;                                  // سفيان، حماد، هشام… مشترك لا يُدمج آلياً
+      else if(subset&&/^ال/.test(w))ok=true;}                    // نسبة أو لقب: الشعبي، الزهري، الأعمش
+    if(ok)par.set(find(A.k),find(B.k));
+  }
+  const groups=new Map();for(const n of ns){const r=find(n.k);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(n)}
+  const out=[];
+  for(const gr of groups.values()){
+    if(gr.length<2)continue;
+    const canon=gr.slice().sort((x,y)=>(y.k.split(' ').length-x.k.split(' ').length)||(/^ابو /.test(x.k)-/^ابو /.test(y.k))||(y.chains.size-x.chains.size))[0];
+    const cl=canon.label.replace(/^(أبي|أبا|ابي|ابا) /,'أبو ');
+    for(const n of gr)if(n!==canon||cl!==canon.label)out.push([n.k,n.label,cl]);
+  }
+  return out;
+}
+let G=null,sel=[],AUTO=[];
+function build(){
+  const lines=$('isnads').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const al=aliasMap();
+  const chains=lines.flatMap(parseLine).filter(c=>c.segs.length);
+  const auto=new Map();AUTO=[];
+  let g=makeGraph(chains,al,auto);
+  if($('autoal').checked){
+    for(let it=0;it<6;it++){
+      const mg=findMerges(g,al.not);if(!mg.length)break;
+      for(const [k,from,to] of mg){auto.set(k,to);for(const [kk,v] of auto)if(key(v)===k)auto.set(kk,to);AUTO.push([from,to])}
+      g=makeGraph(chains,al,auto);
+    }
+    if(!RJ)loadRijal().then(()=>build()).catch(()=>{});
+  }
+  // keep only the final target of each merged name
+  const fin=new Map();for(const [f] of AUTO){const t=auto.get(key(f));if(t&&key(t)!==key(f))fin.set(f,t)}
+  AUTO=[...fin];
+  G=g;
+  preview();render();showAuto();
+  try{localStorage.setItem('isnad-tree',JSON.stringify({i:$('isnads').value,a:$('aliases').value,auto:$('autoal').checked}))}catch(e){}
+}
+function showAuto(){
+  const box=$('automerge');box.replaceChildren();
+  if(!AUTO.length)return;
+  const h=document.createElement('p');h.className='hint';h.textContent='وحّد التطبيق هذه الأسماء تلقائياً. اضغط ✕ على ما أخطأ فيه:';box.append(h);
+  for(const [f,t] of AUTO){
+    const c=document.createElement('span');c.className='am';c.textContent=f+' ← '+t+' ';
+    const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','ليسا راوياً واحداً');
+    x.onclick=()=>{const ta=$('aliases');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+f+' ≠ '+t;build()};
+    c.append(x);box.append(c);
+  }
 }
 
 function preview(){
@@ -479,6 +555,9 @@ function showRijal(n,I){
         c.append(sel)}
       box.append(c);
     }
+    const top=r&&(r.t[0]||r.k[0]);
+    if(top){const nm=top.e.t.split(/\s(?:ثقة|ثقه|صدوق|مقبول|ضعيف|صحابي|عن|من\sال)/)[0].replace(/\sب(فتح|ضم|كسر)[^\s]*.*$/,'').split(' ').slice(0,4);while(nm.length>2&&/^(بن|ابن|أبي|ابي|أبو|ابو)$/.test(nm[nm.length-1]))nm.pop();
+      const w=document.createElement('div');w.style.gridColumn='1/-1';w.append(turathLink(nm.join(' '),'ترجمته في كتب الرجال على تراث ↗'));box.append(w)}
     const note=document.createElement('p');note.className='rjnote';
     note.textContent='تعيين الراوي آلي بحسب اسمه وشيوخه وتلاميذه في الشجرة، فتحقق منه، واختر غيره من القائمة إن أخطأ. النصوص من مشروع OpenITI، وتُراجع بالمطبوع.';
     box.append(note);
@@ -523,6 +602,18 @@ $('copy').onclick=async()=>{
   setTimeout(()=>$('copy').textContent='نسخ SVG',1600);
 };
 
+// ===== تراث (turath.io): نفتح المنصة وننسخ عبارة البحث لتُلصق فيها =====
+const TURATH='https://app.turath.io/';
+let toastT;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3200)}
+function turathLink(q,label,cls){
+  const a=document.createElement('a');a.className=cls||'tb';a.href=TURATH;a.target='_blank';a.rel='noopener';a.textContent=label;
+  a.addEventListener('click',()=>copyQ(typeof q==='function'?q():q));return a;
+}
+function copyQ(q){
+  q=(q||'').trim();if(!q){toast('افتح تراث وابحث فيه.');return}
+  try{navigator.clipboard.writeText(q).then(()=>toast('نسخنا «'+q+'» — الصقها في خانة البحث في تراث'),()=>toast('ابحث في تراث عن: '+q))}catch(e){toast('ابحث في تراث عن: '+q)}
+}
 // ===== جمع الطرق من الكتب التسعة =====
 const BOOKS=[['bukhari','البخاري'],['muslim','مسلم'],['abudawud','أبو داود'],['tirmidhi','الترمذي'],['nasai','النسائي'],['ibnmajah','ابن ماجه'],['malik','الموطأ'],['darimi','الدارمي'],['ahmed','أحمد']];
 const SIX=['bukhari','muslim','abudawud','tirmidhi','nasai','ibnmajah'];
@@ -600,24 +691,26 @@ function showResults(sel){
     const b=document.createElement('b');b.textContent=BN[f.b]+' '+f.id+' ';
     const s=document.createElement('span');s.className='is';s.textContent=f.is;d.append(b,s);
     const m=document.createElement('small');m.textContent=f.rest.slice(0,140)+(f.rest.length>140?'…':'');
-    l.append(c,d,m);R.append(l);
+    const mw=f.rest.replace(/["«»:؛،,.!?؟()]/g,' ').trim().split(/\s+/).filter((w,i,a)=>!(i<3&&/^(قال|يقول|فقال|قالت|ان|أن|إن|أنه|انه)$/.test(w))).slice(0,6).join(' ');
+    l.append(c,d,m,turathLink(mw||$('q').value,'قابِل في تراث ↗'));R.append(l);
   });
   $('ract').hidden=false;
 }
 function picked(){return [...document.querySelectorAll('#results input:checked')].map(c=>found[+c.dataset.i]).map(f=>`${BN[f.b]} ${f.id} | ${f.is}`)}
 $('go').onclick=search;
+$('turathq').addEventListener('click',()=>copyQ($('q').value));
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search()}});
 $('addsel').onclick=()=>{const p=picked();if(!p.length)return;const ta=$('isnads');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+p.join('\n');sel=[];build();$('isnads').scrollIntoView({behavior:'smooth',block:'start'})};
 $('repsel').onclick=()=>{const p=picked();if(!p.length)return;$('isnads').value=p.join('\n');$('aliases').value='';sel=[];build();$('isnads').scrollIntoView({behavior:'smooth',block:'start'})};
 
 let tm;
 const later=()=>{clearTimeout(tm);tm=setTimeout(build,350)};
-$('isnads').addEventListener('input',later);$('aliases').addEventListener('input',later);
+$('isnads').addEventListener('input',later);$('aliases').addEventListener('input',later);$('autoal').addEventListener('change',build);
 $('sample').onclick=()=>{$('isnads').value=SAMPLE;$('aliases').value=SAMPLE_AL;sel=[];build()};
 $('clear').onclick=()=>{$('isnads').value='';$('aliases').value='';sel=[];build()};
 
 let saved=null;try{saved=JSON.parse(localStorage.getItem('isnad-tree')||'null')}catch(e){}
-if(saved&&saved.i){$('isnads').value=saved.i;$('aliases').value=saved.a||''}
+if(saved&&saved.i){$('isnads').value=saved.i;$('aliases').value=saved.a||'';if(saved.auto===false)$('autoal').checked=false}
 else{$('isnads').value=SAMPLE;$('aliases').value=SAMPLE_AL}
 build();
 if(document.fonts)document.fonts.ready.then(build);
